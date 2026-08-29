@@ -1,75 +1,103 @@
 # Kunphen SEO — status & action list
 
-This file supersedes the earlier `SEO-*.md` / `QUICK-START-SEO.md` / `KEYWORDS-STRATEGY.md`
-notes, which declared the work "✅ COMPLETE / Ready for Production" while three
-things had actually shipped broken. This one reflects what is really true.
+Supersedes the earlier `SEO-*.md` / `QUICK-START-SEO.md` / `KEYWORDS-STRATEGY.md`
+notes. Updated 2026-08-29 after Search Console reported
+**"Duplicate, Google chose different canonical than user"** (17 Aug 2026).
 
-## Why this work happened
+## Why that message appeared
 
 The site already ranks #1 for brand searches, so indexing was never the problem.
-The gap versus competitors that show **sitelinks** and a rich **knowledge panel**
-came from three things:
+Three things kept it from earning the sitelinks + knowledge panel a competitor
+like tibet417.com has:
 
-1. Every route served the same SPA `index.html`, so Google saw all pages as
-   identical and could not build a sitelinks set.
-2. Every page declared its canonical URL on the wrong domain (`kunphen.com`,
-   left over from the domain migration), telling Google each page lived
-   elsewhere.
-3. The Google Business Profile pointed at a **parked** domain, so the real site
-   was never attached to the business entity.
+1. Every route served the same SPA `index.html`. **Fixed twice** — see below.
+2. Every page declared its canonical on the wrong domain (`kunphen.com`, left
+   over from the domain migration). **Fixed 2026-08-12.**
+3. The Google Business Profile points at a **lapsed** domain. **Still open, and
+   now worse** — see the manual list.
 
-## Done in code (shipped in this change)
+The 12 Aug change rewrote each route's `<head>` (unique title, description,
+canonical, JSON-LD) but left the `<body>` as an empty `<div id="root">`. So all
+eight URLs were still byte-identical below `</head>`. Google clusters pages by
+their raw HTML before it renders JavaScript; identical bodies read as
+duplicates, and it picked the home page as the canonical for the whole set —
+which is exactly the message that arrived on 17 Aug. A same-stack comparison
+made it obvious: tibet417.com is also a Vite SPA, but its `/en/about` ships
+~2,800 characters of real text in the HTML, while `/about` here shipped none.
 
-- **Canonical domain fixed.** `src/lib/site.js` is now the single source of truth
-  for `SITE_URL`; `src/components/SEO.tsx` and both build scripts import it, so it
-  can't drift again. The old `kunphen.com` string is gone from the bundle.
-- **Build-time prerendering.** `npm run build` now runs `vite build`, then
-  `scripts/prerender.mjs` (headless Chrome snapshot of every route → real HTML per
-  URL), then `scripts/generate-sitemap.mjs`. Each of the 8 routes now returns
-  unique, crawlable markup with real content.
+## Done in code
+
+**2026-08-12**
+
+- **Canonical domain fixed.** `src/lib/site.js` is the single source of truth for
+  `SITE_URL`; `src/components/SEO.tsx` and both build scripts import it. The old
+  `kunphen.com` string is gone from the bundle.
+- **Assets:** real `og-image.jpg` and `logo.png`; `favicon.ico` shrunk from
+  964 KB → ~5 KB; favicon/apple-touch links added.
+- **Schema name aligned** to `Kunphen Tibetan Medical Centre`, keyword variants
+  moved to `alternateName`; `geo` and real `sameAs` added.
+
+**2026-08-29 — the actual duplicate fix**
+
+- **Real prerendering, body included.** `src/entry-server.tsx` renders the same
+  React tree (`AppContent` from `App.tsx`, under a `StaticRouter`) through
+  `renderToString`. `scripts/prerender.mjs` runs it per route and writes the
+  markup into `<div id="root">`. `/medicines` now ships its medicine list, and
+  each article ships its full text, as HTML — no JavaScript required.
+  Still no headless browser: driving Chrome in a Vercel build is the
+  "Failed to launch the browser process: Code 127" class of failure, and
+  `renderToString` needs none of it.
+- **Data seeded at build time.** The prerenderer fetches medicines, articles,
+  gallery albums and hero slides from the backend, seeds a react-query cache,
+  and serialises it into the page as `window.__KUNPHEN_QUERY_STATE__`.
+  `src/main.tsx` reads it back and calls `hydrateRoot`, so the browser hydrates
+  the exact markup the crawler saw — no mismatch, no loading flash.
+- **Medicine detail pages are prerendered and in the sitemap** (`/medicines/:id`).
+  They have their own description, uses, dosage and notes, so they are real
+  indexable pages; more distinct pages is also what a sitelinks set is built from.
+- **Soft-404s are gone.** The catch-all SPA rewrite used to answer *every* URL
+  with a 200 and the home page's HTML. `vercel.json` now rewrites only
+  `/articles/:slug` and `/medicines/:id`; anything else gets `dist/404.html`,
+  which is prerendered with `noindex` and **no** canonical.
+- **Duplicate URL variants closed.** `trailingSlash: false` collapses `/about/`
+  → `/about`; `/index.html` and `/:path/index.html` 301 to their clean form.
+- **Regression test.** `src/test/hydration.test.tsx` replays a real browser
+  load — take the shipped HTML for a route, seed the cache from the same file,
+  hydrate the real `App` over it — and fails on a React mismatch or if the
+  static content is replaced. Skips itself when `dist/` is not built.
 - **Structured data per page:** sitewide `Hospital` + `WebSite` +
-  `SiteNavigationElement`; a proper `BreadcrumbList` per page; `Article` on article
-  pages, `MedicalWebPage` on medicines, `ImageGallery` on gallery.
-- **Assets:** real `og-image.jpg` (clinic photo + legible name) and `logo.png`
-  created; `favicon.ico` shrunk from 964 KB → ~5 KB; favicon/apple-touch links
-  added.
-- **Schema name aligned** to `Kunphen Tibetan Medical Centre`, with keyword
-  variants moved to `alternateName`; `geo` and real `sameAs` (LinkedIn, Facebook,
-  Instagram) added.
-- **Sitemap** regenerated from live article slugs with real `lastmod`.
-- **Soft-404s** now emit `noindex` via `<SEO noIndex />` on `NotFound`.
+  `SiteNavigationElement`; `BreadcrumbList` per page; `Article` on articles
+  (with the CMS `author` as a `Person`), `MedicalWebPage` on the medicines list
+  and on each medicine, `ImageGallery` on gallery.
 
 ## Manual — off-page (highest impact, not doable in code)
 
 Ranked by impact:
 
-1. **Claim / fix the Google Business Profile** ("Kunphen Tibetan Medical Center",
-   *Own this business?* in the panel).
-   - **Change the website field to `https://www.kunphenherbalclinic.com`** — it
-     currently points at the parked `kunphenmedical.com`. Single highest-value
-     action here.
+1. **Fix the Google Business Profile website field. Urgent.**
+   `kunphenmedical.com` has not just lapsed — as of 2026-08-29 it redirects to
+   `sagedesertdreams.com`, an unrelated site. Anyone clicking *Website* in the
+   knowledge panel lands there. Point it at
+   `https://www.kunphenherbalclinic.com` (*Own this business?* in the panel).
    - Set the business name to match the schema exactly:
-     **`Kunphen Tibetan Medical Centre`** (the site's schema also lists the
-     American "Center" spelling as an alternate, so either resolves — but pick one
-     and use it everywhere).
+     **`Kunphen Tibetan Medical Centre`** (the American "Center" spelling is
+     listed as an `alternateName`, so either resolves — but pick one and use it
+     everywhere).
    - Verify address (`Kunphen Marg, Chhetrapati, Kathmandu 44600`), phone
      (`+977 1-5351920`), hours (Mon–Sun 9–5, closed Saturday).
    - Upload 10+ photos; set primary category (Alternative Medicine Practitioner)
      + secondaries.
-2. **Reviews.** Move from 5 toward 25+. Review count/recency drives local ranking
-   more than almost anything on-site. Ask patients with a short GBP review link.
-3. **Google Search Console.** Verify by DNS TXT, submit
-   `https://www.kunphenherbalclinic.com/sitemap.xml`, then watch **Page indexing**
-   for "Alternate page with proper canonical" / "Duplicate, Google chose different
-   canonical" — that's where the old canonical bug will clear. Add Bing Webmaster
+   - Do **not** try to reclaim `kunphenmedical.com` by 301 now that someone else
+     holds it; just remove every reference to it.
+2. **Reviews.** Move from 12 toward 25+. Review count/recency drives local
+   ranking more than almost anything on-site.
+3. **Search Console.** Resubmit `https://www.kunphenherbalclinic.com/sitemap.xml`
+   and use *Validate fix* on the "Duplicate, Google chose different canonical
+   than user" report once the prerender change is deployed. Add Bing Webmaster
    Tools too.
-4. **`kunphenmedical.com`.** It's parked (bounces to a registrar lander) — likely
-   lapsed. If recoverable, 301-redirect it to `kunphenherbalclinic.com` to reclaim
-   its existing Google associations instead of leaving a dead domain in the
-   knowledge panel.
-5. **NAP consistency.** Keep name/address/phone byte-identical across the site,
+4. **NAP consistency.** Keep name/address/phone byte-identical across the site,
    GBP, LinkedIn, Facebook, Instagram, Mindtrip, and Nepal health directories.
-6. **Curate `sameAs`** in `index.html`: there appear to be separate Chhetrapati
+5. **Curate `sameAs`** in `index.html`: there appear to be separate Chhetrapati
    and Boudha branch profiles on Facebook/Instagram — confirm the listed handles
    are the Chhetrapati location before relying on them.
 
@@ -82,16 +110,26 @@ Ranked by impact:
 
 ## What to expect
 
-Canonical + image fixes are picked up within days of recrawl. Sitelinks are
-granted at Google's discretion, typically after several weeks of stable, distinctly
-indexed pages — they can't be requested. The knowledge panel corrects within days
-of updating the GBP website field.
+Recrawl and the canonical merge clear within days to a couple of weeks of
+deploying. Sitelinks are granted at Google's discretion — they cannot be
+requested, and typically follow several weeks of stable, distinctly indexed
+pages. The knowledge panel's website link corrects within days of updating the
+GBP field.
 
 ## Notes for maintainers
 
-- Publishing a new article in the CMS won't be prerendered until the next build.
-  Add a Vercel Deploy Hook and call it from kunphen-studio on publish. Until then a
-  new article still resolves and renders client-side (via the SPA rewrite) — it
-  just lacks a prerendered snapshot.
-- On Vercel, set `PUPPETEER_CACHE_DIR` to a build-cache-persistent path (see
-  `.puppeteerrc.cjs`) so Chromium is downloaded once, not every build.
+- `npm run build` is now four steps: `vite build` → `vite build --ssr` →
+  `scripts/prerender.mjs` → `scripts/generate-sitemap.mjs`. The prerenderer
+  **fails the build** if a route renders under 500 bytes, so a regression back
+  to empty pages cannot ship silently.
+- The prerenderer reads live CMS data from `VITE_API_BASE_URL` (default
+  `https://kunphen-backend.vercel.app`). If the backend is down at build time it
+  warns and still emits every page — the pages just fall back to client-side
+  data for that build.
+- Publishing a new article or medicine in the CMS won't be prerendered until the
+  next build. Add a Vercel Deploy Hook and call it from kunphen-studio on
+  publish. Until then a new item still resolves and renders client-side via the
+  `/articles/:slug` and `/medicines/:id` rewrites — it just lacks a snapshot.
+- Adding a route means adding it to `NAV_LINKS`/`PAGE_META` in `src/lib/site.js`
+  **and** to the rewrites in `vercel.json` if it is dynamic; otherwise it will
+  correctly 404.

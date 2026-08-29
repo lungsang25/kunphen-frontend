@@ -27,6 +27,20 @@ const META = {
   "/appointments": { changefreq: "monthly", priority: "0.9" },
 };
 
+async function getJson(path) {
+  try {
+    const res = await fetch(`${API_BASE}${path}`);
+    if (!res.ok) {
+      console.warn(`  ! ${path} \u2192 ${res.status}; omitting those URLs`);
+      return null;
+    }
+    return await res.json();
+  } catch (err) {
+    console.warn(`  ! ${path} failed (${err.message}); omitting those URLs`);
+    return null;
+  }
+}
+
 function urlEntry({ loc, lastmod, changefreq, priority }) {
   return [
     "  <url>",
@@ -45,26 +59,37 @@ async function main() {
     urlEntry({ loc: l.to, lastmod: TODAY, ...(META[l.to] || {}) }),
   );
 
-  try {
-    const res = await fetch(`${API_BASE}/api/articles`);
-    if (res.ok) {
-      const articles = await res.json();
-      for (const a of articles) {
-        entries.push(
-          urlEntry({
-            loc: `/articles/${a.slug}`,
-            lastmod: (a.published_at || TODAY).slice(0, 10),
-            changefreq: "monthly",
-            priority: "0.7",
-          }),
-        );
-      }
-      console.log(`  + ${articles.length} article URLs`);
-    } else {
-      console.warn(`  ! article fetch ${res.status}; sitemap has static routes only`);
+  const articles = await getJson("/api/articles");
+  if (articles) {
+    for (const a of articles) {
+      entries.push(
+        urlEntry({
+          loc: `/articles/${a.slug}`,
+          lastmod: (a.published_at || TODAY).slice(0, 10),
+          changefreq: "monthly",
+          priority: "0.7",
+        }),
+      );
     }
-  } catch (err) {
-    console.warn(`  ! article fetch failed (${err.message}); static routes only`);
+    console.log(`  + ${articles.length} article URLs`);
+  }
+
+  // Medicine detail pages are prerendered too (scripts/prerender.mjs), so they
+  // belong in the sitemap — leaving them out would leave real pages discoverable
+  // only by crawling the /medicines list.
+  const medicines = await getJson("/api/medicines");
+  if (medicines) {
+    for (const m of medicines) {
+      entries.push(
+        urlEntry({
+          loc: `/medicines/${m.id}`,
+          lastmod: (m.updated_at || m.created_at || TODAY).slice(0, 10),
+          changefreq: "monthly",
+          priority: "0.7",
+        }),
+      );
+    }
+    console.log(`  + ${medicines.length} medicine URLs`);
   }
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>

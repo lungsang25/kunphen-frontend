@@ -1,32 +1,39 @@
-// Post-build prerenderer — static HTML head generation, no browser required.
+// Post-build prerenderer — static HTML for every route, head *and* body.
 //
 // `vite build` emits a single-page app whose routes all resolve to one
-// index.html, so crawlers and link unfurlers saw identical <head> markup for
-// every URL — same title, same description, and (before the domain fix) the
-// same wrong canonical. That is why the site earned no sitelinks.
+// index.html with an empty <div id="root">. Head-only prerendering fixed the
+// titles and canonicals but left every URL byte-identical below </head>, so
+// Google clustered the routes as duplicates and picked one canonical for all of
+// them ("Duplicate, Google chose different canonical than user" in Search
+// Console). Sitelinks need the opposite: several URLs that are visibly distinct
+// documents in the raw HTML, before any JavaScript runs.
 //
-// This script writes a dist/<route>/index.html per route with that route's own
-// title, description, canonical, OG/Twitter tags and JSON-LD baked in. Vercel
-// serves those files directly (filesystem wins over the SPA rewrite), so every
-// URL now returns unique, crawlable HTML. React still hydrates on top and
-// renders the body exactly as before.
+// So this script does two things per route:
 //
-// Deliberately browserless: driving headless Chrome during a Vercel build is
+//   1. Rewrites <head> — title, description, canonical, OG/Twitter, JSON-LD —
+//      from PAGE_META plus live CMS data.
+//   2. Renders the real React tree through dist-ssr/entry-server.js and writes
+//      it into <div id="root">, with the react-query cache that produced it
+//      serialised alongside so the browser hydrates the same markup.
+//
+// Data-driven pages are seeded from the backend at build time, so /medicines
+// ships its medicine list as HTML rather than a spinner.
+//
+// Deliberately no headless browser: driving Chrome during a Vercel build is
 // fragile (no system Chrome, and serverless Chromium builds are pinned to a
 // specific Amazon Linux/glibc generation — the "Failed to launch the browser
-// process: Code 127" class of failure). Everything crawlers need from the head
-// is computable from PAGE_META plus the articles API, so we compute it directly
-// and the build cannot fail that way.
+// process: Code 127" class of failure). renderToString needs none of that.
 //
-// Runs as the second step of `npm run build`.
+// Runs as the third step of `npm run build`, after the SSR bundle is built.
 
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { join, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { SITE_URL, SITE_NAME, NAV_LINKS, PAGE_META } from "../src/lib/site.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DIST = join(__dirname, "..", "dist");
+const SSR_ENTRY = join(__dirname, "..", "dist-ssr", "entry-server.js");
 
 const API_BASE =
   process.env.VITE_API_BASE_URL || "https://kunphen-backend.vercel.app";
@@ -42,11 +49,38 @@ const escapeHtml = (s) =>
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 
-// JSON-LD sits inside <script>; the only sequence that can break out is "</".
-const escapeJsonLd = (json) => json.replace(/</g, "\\u003c");
+// JSON sits inside <script>; the only sequence that can break out is "</".
+const escapeJsonInScript = (json) => json.replace(/</g, "\\u003c");
 
 const ld = (obj) =>
-  `<script type="application/ld+json">${escapeJsonLd(JSON.stringify(obj))}</script>`;
+  `<script type="application/ld+json">${escapeJsonInScript(JSON.stringify(obj))}</script>`;
+
+// Strip tags/entities so CMS HTML can be used as a meta description.
+const toPlainText = (html, limit = 300) => {
+  const text = String(html || "")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/\s+/g, " ")
+    .trim();
+  return text.length > limit ? `${text.slice(0, limit - 1).trimEnd()}…` : text;
+};
+
+// ---- data -------------------------------------------------------------------
+
+async function getJson(path) {
+  try {
+    const res = await fetch(`${API_BASE}${path}`);
+    if (!res.ok) {
+      console.warn(`  ! ${path} → ${res.status}; continuing without it`);
+      return null;
+    }
+    return await res.json();
+  } catch (err) {
+    console.warn(`  ! ${path} failed (${err.message}); continuing without it`);
+    return null;
+  }
+}
 
 // ---- JSON-LD builders -------------------------------------------------------
 
@@ -93,13 +127,29 @@ const articleSchema = (a, url) =>
     image: a.image_url ? [a.image_url] : undefined,
     datePublished: a.published_at,
     articleSection: a.category,
-    author: { "@type": "Organization", name: SITE_NAME },
+    author: { "@type": a.author ? "Person" : "Organization", name: a.author || SITE_NAME },
     publisher: {
       "@type": "Organization",
       name: SITE_NAME,
       logo: { "@type": "ImageObject", url: `${SITE_URL}/logo.png` },
     },
     mainEntityOfPage: { "@type": "WebPage", "@id": url },
+  });
+
+const medicineSchema = (m, url) =>
+  ld({
+    "@context": "https://schema.org",
+    "@type": "MedicalWebPage",
+    name: m.name,
+    description: toPlainText(m.description || m.full_description),
+    url,
+    about: {
+      "@type": "Substance",
+      name: m.name,
+      alternateName: m.tibetan_name || undefined,
+      description: toPlainText(m.full_description || m.description),
+    },
+    provider: { "@type": "MedicalBusiness", name: SITE_NAME, url: SITE_URL },
   });
 
 // Home already carries the Hospital schema statically in index.html, so it only
@@ -128,6 +178,8 @@ function schemaForRoute(route, url) {
     );
   } else if (route.type === "article") {
     blocks.push(articleSchema(route.article, url));
+  } else if (route.type === "medicine") {
+    blocks.push(medicineSchema(route.medicine, url));
   }
   return blocks.join("");
 }
@@ -167,11 +219,22 @@ function renderHead(html, route) {
       `<meta name="keywords" content="${keywords}" />`,
     );
   }
-  out = upsert(
-    out,
-    /<link rel="canonical" href="[^"]*"\s*\/?>/,
-    `<link rel="canonical" href="${url}" />`,
-  );
+
+  if (route.noIndex) {
+    // A 404 must not be indexed, and must not claim a canonical — pointing one
+    // at the home page is what turns every bad URL into a home-page duplicate.
+    out = out.replace(
+      /<meta name="robots" content="[^"]*"\s*\/?>/,
+      `<meta name="robots" content="noindex, follow" />`,
+    );
+    out = out.replace(/\n?\s*<link rel="canonical" href="[^"]*"\s*\/?>/, "");
+  } else {
+    out = upsert(
+      out,
+      /<link rel="canonical" href="[^"]*"\s*\/?>/,
+      `<link rel="canonical" href="${url}" />`,
+    );
+  }
 
   // Open Graph + Twitter
   const og = [
@@ -209,7 +272,26 @@ function renderHead(html, route) {
     );
   }
 
+  if (route.noIndex) return out;
   return out.replace("</head>", `${schemaForRoute(route, url)}</head>`);
+}
+
+// ---- body rendering ---------------------------------------------------------
+
+const ROOT_PLACEHOLDER = '<div id="root"></div>';
+
+function injectBody(html, body, state) {
+  if (!html.includes(ROOT_PLACEHOLDER)) {
+    throw new Error(
+      `Could not find ${ROOT_PLACEHOLDER} in dist/index.html — the prerendered ` +
+        `body has nowhere to go. Did index.html change?`,
+    );
+  }
+  const payload = escapeJsonInScript(JSON.stringify(state));
+  return html.replace(
+    ROOT_PLACEHOLDER,
+    `<div id="root">${body}</div>\n    <script>window.__KUNPHEN_QUERY_STATE__=${payload}</script>`,
+  );
 }
 
 // ---- route list -------------------------------------------------------------
@@ -217,10 +299,27 @@ function renderHead(html, route) {
 const STATIC_TYPE = { "/medicines": "medicines", "/gallery": "gallery" };
 
 async function buildRoutes() {
+  const [heroSlides, medicines, articleList, gallery] = await Promise.all([
+    getJson("/api/hero-slides"),
+    getJson("/api/medicines"),
+    getJson("/api/articles"),
+    getJson("/api/gallery"),
+  ]);
+
+  // Query cache entries each route needs, keyed exactly as the components ask
+  // for them — see the `queryKey`s in src/pages and src/components.
+  const SEEDS = {
+    "/": heroSlides ? [{ key: ["hero-slides"], data: heroSlides }] : [],
+    "/medicines": medicines ? [{ key: ["medicines"], data: medicines }] : [],
+    "/articles": articleList ? [{ key: ["articles"], data: articleList }] : [],
+    "/gallery": gallery ? [{ key: ["gallery"], data: gallery }] : [],
+  };
+
   const routes = NAV_LINKS.map((l) => ({
     path: l.to,
     type: STATIC_TYPE[l.to] || "static",
     meta: PAGE_META[l.to],
+    seeds: SEEDS[l.to] || [],
     breadcrumb:
       l.to === "/"
         ? [{ name: "Home", path: "/" }]
@@ -235,50 +334,114 @@ async function buildRoutes() {
     throw new Error(`PAGE_META missing entries for: ${missing.join(", ")}`);
   }
 
-  try {
-    const res = await fetch(`${API_BASE}/api/articles`);
-    if (res.ok) {
-      const articles = await res.json();
-      for (const a of articles) {
-        routes.push({
-          path: `/articles/${a.slug}`,
-          type: "article",
-          article: a,
-          meta: {
-            title: `${a.title} - Kunphen Hospital`,
-            description: a.excerpt || "Tibetan medicine article from Kunphen Hospital.",
-            image: a.image_url || OG_IMAGE,
-          },
-          breadcrumb: [
-            { name: "Home", path: "/" },
-            { name: "Articles", path: "/articles" },
-            { name: a.title, path: `/articles/${a.slug}` },
-          ],
-        });
-      }
-      console.log(`  + ${articles.length} article routes from ${API_BASE}`);
-    } else {
-      console.warn(`  ! article fetch ${res.status}; skipping article routes`);
+  // Article detail pages. The list endpoint omits `content`, so each article is
+  // fetched in full — that body text is the whole point of the static page.
+  if (articleList) {
+    for (const summary of articleList) {
+      const article = (await getJson(`/api/articles/${summary.slug}`)) || summary;
+      routes.push({
+        path: `/articles/${article.slug}`,
+        type: "article",
+        article,
+        seeds: [{ key: ["article", article.slug], data: article }],
+        meta: {
+          title: `${article.title} - Kunphen Hospital`,
+          description:
+            article.excerpt ||
+            toPlainText(article.content) ||
+            "Tibetan medicine article from Kunphen Hospital.",
+          image: article.image_url || OG_IMAGE,
+        },
+        breadcrumb: [
+          { name: "Home", path: "/" },
+          { name: "Articles", path: "/articles" },
+          { name: article.title, path: `/articles/${article.slug}` },
+        ],
+      });
     }
-  } catch (err) {
-    console.warn(`  ! article fetch failed (${err.message}); skipping`);
+    console.log(`  + ${articleList.length} article routes`);
   }
+
+  // Medicine detail pages. Each has its own description, uses, dosage and
+  // notes, so they are real pages worth indexing rather than list fragments.
+  if (medicines) {
+    for (const medicine of medicines) {
+      const id = String(medicine.id);
+      routes.push({
+        path: `/medicines/${id}`,
+        type: "medicine",
+        medicine,
+        // useParams() hands the component a string, so the key must be one too.
+        seeds: [{ key: ["medicine", id], data: medicine }],
+        meta: {
+          title: `${medicine.name} - Tibetan Herbal Medicine | Kunphen Hospital`,
+          description:
+            toPlainText(medicine.description || medicine.full_description) ||
+            `${medicine.name}, a traditional Tibetan herbal medicine from Kunphen Hospital, Kathmandu.`,
+          image: medicine.image_url || OG_IMAGE,
+        },
+        breadcrumb: [
+          { name: "Home", path: "/" },
+          { name: "Medicines", path: "/medicines" },
+          { name: medicine.name, path: `/medicines/${id}` },
+        ],
+      });
+    }
+    console.log(`  + ${medicines.length} medicine routes`);
+  }
+
+  // Vercel serves dist/404.html with a real 404 status for anything unmatched.
+  routes.push({
+    path: "/404",
+    file: "404.html",
+    type: "static",
+    noIndex: true,
+    seeds: [],
+    meta: {
+      title: "Page Not Found - Kunphen Tibetan Medical Centre",
+      description: "The page you are looking for could not be found.",
+    },
+    breadcrumb: [{ name: "Home", path: "/" }],
+  });
+
   return routes;
 }
 
 // ---- main -------------------------------------------------------------------
 
 async function prerender() {
-  console.log("Prerendering routes:");
   const indexHtml = await readFile(join(DIST, "index.html"), "utf8");
+
+  let render;
+  try {
+    ({ render } = await import(pathToFileURL(SSR_ENTRY).href));
+  } catch (err) {
+    throw new Error(
+      `Could not load the SSR bundle at ${SSR_ENTRY} (${err.message}). ` +
+        `Run \`vite build --ssr src/entry-server.tsx --outDir dist-ssr\` first — ` +
+        `\`npm run build\` does this for you.`,
+    );
+  }
+
+  console.log("Prerendering routes:");
   const routes = await buildRoutes();
 
   for (const route of routes) {
-    const html = renderHead(indexHtml, route);
-    const outDir = route.path === "/" ? DIST : join(DIST, route.path);
-    await mkdir(outDir, { recursive: true });
-    await writeFile(join(outDir, "index.html"), html, "utf8");
-    console.log(`  ✓ ${route.path}`);
+    const { html: body, state } = render(route.path, route.seeds);
+    if (body.length < 500) {
+      throw new Error(
+        `Route ${route.path} rendered only ${body.length} bytes of HTML — ` +
+          `the page is effectively empty, which is the bug this script exists to fix.`,
+      );
+    }
+
+    const html = injectBody(renderHead(indexHtml, route), body, state);
+    const outPath = route.file
+      ? join(DIST, route.file)
+      : join(route.path === "/" ? DIST : join(DIST, route.path), "index.html");
+    await mkdir(dirname(outPath), { recursive: true });
+    await writeFile(outPath, html, "utf8");
+    console.log(`  ✓ ${route.path.padEnd(48)} ${(body.length / 1024).toFixed(1)} KB`);
   }
 
   console.log(`Prerendered ${routes.length} routes.`);
