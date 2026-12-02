@@ -28,7 +28,7 @@ const ArticleDetail = () => {
         description={article?.excerpt ?? "Tibetan medicine article from Kunphen Hospital."}
       />
       <main className="pt-20">
-        <section className="section-padding">
+        <section className="section-padding pt-8 md:pt-12">
           <div className="container mx-auto max-w-3xl">
             <Link
               to="/articles"

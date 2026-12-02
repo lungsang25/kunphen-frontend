@@ -29,7 +29,7 @@ const MedicineDetail = () => {
         description={medicine?.description ?? "Traditional Tibetan medicine from Kunphen Hospital."}
       />
       <main className="pt-20">
-        <section className="section-padding">
+        <section className="section-padding pt-8 md:pt-12">
           <div className="container mx-auto max-w-5xl">
             <Link
               to="/medicines"
