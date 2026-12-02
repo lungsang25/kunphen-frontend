@@ -134,7 +134,7 @@ const Medicines = () => {
                           <span />
                         )}
                         <span className="text-sm text-muted-foreground group-hover:text-primary transition-colors">
-                          View details →
+                          Details ›
                         </span>
                       </div>
                     </div>
