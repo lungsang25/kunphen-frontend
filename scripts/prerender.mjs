@@ -404,6 +404,21 @@ async function buildRoutes() {
     breadcrumb: [{ name: "Home", path: "/" }],
   });
 
+  // Every page also carries the list data of every *other* page (~10 KB). A
+  // visitor who lands on / and clicks "Medicines" then renders from the cache
+  // immediately instead of waiting on the API — which, cold, can take seconds.
+  // Only the current route renders, so the markup is unchanged; the browser's
+  // default staleTime of 0 still refetches in the background on mount, so
+  // studio edits made after the build appear moments later.
+  const listSeeds = Object.values(SEEDS).flat();
+  for (const route of routes) {
+    const own = new Set(route.seeds.map((s) => JSON.stringify(s.key)));
+    route.seeds = [
+      ...route.seeds,
+      ...listSeeds.filter((s) => !own.has(JSON.stringify(s.key))),
+    ];
+  }
+
   return routes;
 }
 

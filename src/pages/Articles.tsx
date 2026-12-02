@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import { Search } from "lucide-react";
 import SEO from "@/components/SEO";
@@ -30,6 +30,18 @@ const Articles = () => {
     queryKey: ["articles"],
     queryFn: api.articles,
   });
+
+  // The list omits article bodies, so start fetching one as soon as the
+  // visitor points at (or focuses / touches) its card — most of the API
+  // round-trip is then over before the click lands. Data fetched in the last
+  // minute is reused rather than requested again on every hover.
+  const queryClient = useQueryClient();
+  const prefetchArticle = (slug: string) =>
+    queryClient.prefetchQuery({
+      queryKey: ["article", slug],
+      queryFn: () => api.article(slug),
+      staleTime: 60_000,
+    });
 
   const filtered = articles.filter((a) => {
     const matchCategory = activeCategory === "All" || a.category === activeCategory;
@@ -99,7 +111,12 @@ const Articles = () => {
                 transition={{ duration: 0.6, delay: i * 0.1 }}
                 className="group cursor-pointer"
               >
-                <Link to={`/articles/${article.slug}`}>
+                <Link
+                  to={`/articles/${article.slug}`}
+                  onMouseEnter={() => prefetchArticle(article.slug)}
+                  onFocus={() => prefetchArticle(article.slug)}
+                  onTouchStart={() => prefetchArticle(article.slug)}
+                >
                   <div className="rounded-xl overflow-hidden mb-4 aspect-[4/3]">
                     <img
                       src={article.image_url}

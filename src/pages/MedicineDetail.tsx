@@ -1,16 +1,25 @@
 import { Link, useParams } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import { ArrowLeft, Mail } from "lucide-react";
 import SEO from "@/components/SEO";
-import { api } from "@/lib/api";
+import { api, type Medicine } from "@/lib/api";
 
 const MedicineDetail = () => {
   const { id } = useParams<{ id: string }>();
+  const queryClient = useQueryClient();
   const { data: medicine, isLoading, isError } = useQuery({
     queryKey: ["medicine", id],
     queryFn: () => api.medicine(id!),
     enabled: !!id,
+    // The list endpoint returns full Medicine objects, so a card click can
+    // render straight from the cached list; the detail fetch still runs in the
+    // background because the list's timestamp marks this data as stale.
+    initialData: () =>
+      queryClient
+        .getQueryData<Medicine[]>(["medicines"])
+        ?.find((m) => String(m.id) === id),
+    initialDataUpdatedAt: () => queryClient.getQueryState(["medicines"])?.dataUpdatedAt,
   });
 
   return (
