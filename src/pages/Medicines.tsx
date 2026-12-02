@@ -100,11 +100,12 @@ const Medicines = () => {
                 <motion.div
                   key={med.id}
                   {...fadeUp}
-                  transition={{ duration: 0.6, delay: i * 0.1 }}
+                  transition={{ duration: 0.6, delay: Math.min(i, 5) * 0.1 }}
+                  className="h-full"
                 >
                   <Link
                     to={`/medicines/${med.id}`}
-                    className="block bg-card rounded-lg overflow-hidden border border-border hover:shadow-lg transition-shadow group"
+                    className="flex h-full flex-col bg-card rounded-lg overflow-hidden border border-border hover:shadow-lg transition-shadow group"
                   >
                     <div className="aspect-video overflow-hidden">
                       <img
@@ -113,24 +114,29 @@ const Medicines = () => {
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       />
                     </div>
-                    <div className="p-6">
+                    <div className="flex flex-1 flex-col p-6">
                       <div className="flex items-start justify-between gap-2 mb-2">
-                        <h3 className="font-display text-xl font-semibold text-foreground">
+                        <h3 className="font-display text-xl font-semibold text-foreground line-clamp-2">
                           {med.name}
                         </h3>
                         <span className="shrink-0 text-xs px-2.5 py-0.5 rounded-full border border-border text-foreground">
                           {med.in_stock ? "In stock" : "Out of stock"}
                         </span>
                       </div>
-                      {med.category && (
-                        <p className="text-accent text-xs mb-2 font-medium tracking-wide uppercase">
-                          {med.category}
-                        </p>
-                      )}
-                      <p className="text-muted-foreground text-sm mb-4">{med.description}</p>
-                      {med.price > 0 && (
-                        <p className="text-foreground font-semibold">€{med.price.toFixed(2)}</p>
-                      )}
+                      <p className="text-accent text-xs mb-2 font-medium tracking-wide uppercase">
+                        {med.category || " "}
+                      </p>
+                      <p className="text-muted-foreground text-sm line-clamp-3">{med.description}</p>
+                      <div className="mt-auto pt-4 flex items-center justify-between gap-2">
+                        {med.price > 0 ? (
+                          <p className="text-foreground font-semibold">€{med.price.toFixed(2)}</p>
+                        ) : (
+                          <span />
+                        )}
+                        <span className="text-sm text-muted-foreground group-hover:text-primary transition-colors">
+                          View details →
+                        </span>
+                      </div>
                     </div>
                   </Link>
                 </motion.div>
