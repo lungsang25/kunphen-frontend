@@ -13,8 +13,11 @@ like tibet417.com has:
 1. Every route served the same SPA `index.html`. **Fixed twice** — see below.
 2. Every page declared its canonical on the wrong domain (`kunphen.com`, left
    over from the domain migration). **Fixed 2026-08-12.**
-3. The Google Business Profile points at a **lapsed** domain. **Still open, and
-   now worse** — see the manual list.
+3. The Google Business Profile was thought to point at a lapsed domain.
+   **Not true as of 2026-08-29** — verified via *Suggest an edit*, the website
+   field already reads `https://www.kunphenherbalclinic.com/`. The listing is
+   still unclaimed, which is a different and smaller problem — see the manual
+   list.
 
 The 12 Aug change rewrote each route's `<head>` (unique title, description,
 canonical, JSON-LD) but left the `<body>` as an empty `<div id="root">`. So all
@@ -74,30 +77,39 @@ made it obvious: tibet417.com is also a Vite SPA, but its `/en/about` ships
 
 Ranked by impact:
 
-1. **Fix the Google Business Profile website field. Urgent.**
-   `kunphenmedical.com` has not just lapsed — as of 2026-08-29 it redirects to
-   `sagedesertdreams.com`, an unrelated site. Anyone clicking *Website* in the
-   knowledge panel lands there. Point it at
-   `https://www.kunphenherbalclinic.com` (*Own this business?* in the panel).
+1. **Claim the Google Business Profile.** The website field is already correct
+   (`https://www.kunphenherbalclinic.com/`, confirmed 2026-08-29), so the
+   knowledge panel links to the right place. But the panel still offers
+   *Own this business?*, meaning the listing is **unclaimed** — nobody can add
+   photos, set categories, post updates, or reply to reviews until it is
+   verified. Verification is usually by postcard or phone to the business
+   address, so whoever is physically at Kunphen Marg can do it.
+   Once claimed:
    - Set the business name to match the schema exactly:
      **`Kunphen Tibetan Medical Centre`** (the American "Center" spelling is
      listed as an `alternateName`, so either resolves — but pick one and use it
-     everywhere).
-   - Verify address (`Kunphen Marg, Chhetrapati, Kathmandu 44600`), phone
+     everywhere). It currently reads "Kunphen Tibetan Medical Center".
+   - Confirm address (`Kunphen Marg, Chhetrapati, Kathmandu 44600`), phone
      (`+977 1-5351920`), hours (Mon–Sun 9–5, closed Saturday).
-   - Upload 10+ photos; set primary category (Alternative Medicine Practitioner)
-     + secondaries.
-   - Do **not** try to reclaim `kunphenmedical.com` by 301 now that someone else
-     holds it; just remove every reference to it.
-2. **Reviews.** Move from 12 toward 25+. Review count/recency drives local
+   - Upload 10+ photos; set primary category — it is currently the vague
+     "Health consultant"; "Alternative Medicine Practitioner" is closer.
+2. **Publish more, longer articles.** This is the real limiter on sitelinks now.
+   The site has two articles (475 and 663 characters of body text) and two
+   medicines. Google builds a sitelinks set from several substantial, clearly
+   distinct sections; the pages are now technically correct but thin.
+3. **Reviews.** Move from 12 toward 25+. Review count/recency drives local
    ranking more than almost anything on-site.
-3. **Search Console.** Resubmit `https://www.kunphenherbalclinic.com/sitemap.xml`
+4. **Search Console.** Resubmit `https://www.kunphenherbalclinic.com/sitemap.xml`
    and use *Validate fix* on the "Duplicate, Google chose different canonical
    than user" report once the prerender change is deployed. Add Bing Webmaster
    Tools too.
-4. **NAP consistency.** Keep name/address/phone byte-identical across the site,
+5. **NAP consistency.** Keep name/address/phone byte-identical across the site,
    GBP, LinkedIn, Facebook, Instagram, Mindtrip, and Nepal health directories.
-5. **Curate `sameAs`** in `index.html`: there appear to be separate Chhetrapati
+6. **`kunphenmedical.com` is gone for good.** It now redirects to
+   `sagedesertdreams.com`, an unrelated site someone else owns. Nothing in this
+   repo references it, and the GBP no longer does — but check Mindtrip,
+   Facebook, LinkedIn and any Nepal health directories for stale copies.
+7. **Curate `sameAs`** in `index.html`: there appear to be separate Chhetrapati
    and Boudha branch profiles on Facebook/Instagram — confirm the listed handles
    are the Chhetrapati location before relying on them.
 
@@ -110,11 +122,15 @@ Ranked by impact:
 
 ## What to expect
 
+Deployed and verified live on 2026-08-29: every route serves distinct
+prerendered content, unknown URLs return a real 404, and `/about/` and
+`/index.html` 301 to their clean form.
+
 Recrawl and the canonical merge clear within days to a couple of weeks of
 deploying. Sitelinks are granted at Google's discretion — they cannot be
 requested, and typically follow several weeks of stable, distinctly indexed
-pages. The knowledge panel's website link corrects within days of updating the
-GBP field.
+pages *with enough substance to distinguish them*, which is why item 2 in the
+manual list matters more than anything left in code.
 
 ## Notes for maintainers
 
