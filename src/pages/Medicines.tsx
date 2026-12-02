@@ -43,7 +43,7 @@ const Medicines = () => {
     <>
       <SEO {...PAGE_META["/medicines"]} />
       <main className="pt-20">
-        <section className="section-padding">
+        <section className="section-padding pt-8 md:pt-12">
           <div className="container mx-auto max-w-5xl">
             <motion.div {...fadeUp} className="mb-12">
               <h1 className="font-display text-4xl md:text-5xl font-bold text-foreground mb-4">
