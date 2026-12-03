@@ -4,6 +4,7 @@ import { Phone, Mail, MapPin, Clock, Send } from "lucide-react";
 import { toast } from "sonner";
 import SEO from "@/components/SEO";
 import { PAGE_META } from "@/lib/site";
+import { LOCATIONS } from "@/lib/locations";
 
 const fadeUp = {
   initial: { opacity: 0, y: 30 },
@@ -11,25 +12,6 @@ const fadeUp = {
   viewport: { once: true },
   transition: { duration: 0.6 },
 };
-
-const LOCATIONS = [
-  {
-    name: "Main Office",
-    address: "Kunphen Marg, Kathmandu 44600, Nepal",
-    phone: "+977 1-5351920",
-    phoneHref: "tel:+97715351920",
-    hours: "Mon – Sat: 9:00 AM – 5:00 PM (Sunday Closed)",
-    mapQuery: "Kunphen Tibetan Medical Centre, Chhetrapati, Kathmandu, Nepal",
-  },
-  {
-    name: "Branch Office",
-    address: "Inside the Boudha Circle, Kathmandu, Nepal",
-    phone: "+977 1-4586198",
-    phoneHref: "tel:+97714586198",
-    hours: "Sun – Fri: 9:00 AM – 5:00 PM (Saturday Closed)",
-    mapQuery: "Boudhanath Stupa, Kathmandu, Nepal",
-  },
-];
 
 const Appointments = () => {
   const [form, setForm] = useState({
