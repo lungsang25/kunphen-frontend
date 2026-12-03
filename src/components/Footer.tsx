@@ -1,6 +1,5 @@
 import { Link } from "react-router-dom";
-import { Phone, Mail, MapPin, Clock } from "lucide-react";
-import { LOCATIONS } from "@/lib/locations";
+import { Phone, Mail, MapPin } from "lucide-react";
 
 const Footer = () => {
   return (
@@ -41,28 +40,19 @@ const Footer = () => {
           {/* Contact */}
           <div>
             <h4 className="font-display text-xl font-semibold mb-4">Contact Us</h4>
-            <div className="space-y-5 text-sm">
-              {LOCATIONS.map((loc) => (
-                <div key={loc.name} className="space-y-2">
-                  <p className="font-semibold text-primary-foreground">{loc.name}</p>
-                  <div className="flex items-start gap-2 text-primary-foreground/70">
-                    <MapPin className="w-4 h-4 flex-shrink-0 mt-0.5" />
-                    <span>{loc.address}</span>
-                  </div>
-                  <a href={loc.phoneHref} className="flex items-center gap-2 text-primary-foreground/70 hover:text-accent transition-colors">
-                    <Phone className="w-4 h-4 flex-shrink-0" />
-                    {loc.phone}
-                  </a>
-                  <div className="flex items-start gap-2 text-primary-foreground/70">
-                    <Clock className="w-4 h-4 flex-shrink-0 mt-0.5" />
-                    <span>{loc.hours}</span>
-                  </div>
-                </div>
-              ))}
+            <div className="space-y-3 text-sm">
+              <a href="tel:+97715351920" className="flex items-center gap-2 text-primary-foreground/70 hover:text-accent transition-colors">
+                <Phone className="w-4 h-4 flex-shrink-0" />
+                +977 1-5351920
+              </a>
               <a href="mailto:info@kunphen.com" className="flex items-center gap-2 text-primary-foreground/70 hover:text-accent transition-colors">
                 <Mail className="w-4 h-4 flex-shrink-0" />
                 info@kunphen.com
               </a>
+              <div className="flex items-start gap-2 text-primary-foreground/70">
+                <MapPin className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                <span>Kunphen Marg, Kathmandu 44600, Nepal</span>
+              </div>
             </div>
           </div>
         </div>
