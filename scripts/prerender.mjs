@@ -345,7 +345,7 @@ async function buildRoutes() {
         article,
         seeds: [{ key: ["article", article.slug], data: article }],
         meta: {
-          title: `${article.title} - Kunphen Hospital`,
+          title: `${article.title} | Kunphen Tibetan Medical Centre`,
           description:
             article.excerpt ||
             toPlainText(article.content) ||
@@ -374,7 +374,7 @@ async function buildRoutes() {
         // useParams() hands the component a string, so the key must be one too.
         seeds: [{ key: ["medicine", id], data: medicine }],
         meta: {
-          title: `${medicine.name} - Tibetan Herbal Medicine | Kunphen Hospital`,
+          title: `${medicine.name} | Kunphen Tibetan Medical Centre`,
           description:
             toPlainText(medicine.description || medicine.full_description) ||
             `${medicine.name}, a traditional Tibetan herbal medicine from Kunphen Hospital, Kathmandu.`,

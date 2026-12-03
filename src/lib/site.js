@@ -34,44 +34,44 @@ export const NAV_LINKS = [
 // prerendered <head> and the client-rendered <head> from disagreeing.
 export const PAGE_META = {
   "/": {
-    title: "Kunphen Hospital Kathmandu Nepal - Tibetan Medicine & Herbal Clinic",
+    title: "Kunphen Tibetan Medical Centre | Tibetan Medicine in Kathmandu, Nepal",
     description:
-      "Kunphen Hospital in Kathmandu, Nepal - Leading Tibetan Medicine Hospital and Herbal Clinic. Kunphen Medical Center offers authentic Sowa Rigpa treatments, herbal medicines, pulse diagnosis in Kathmandu. Book appointments with experienced Tibetan medicine practitioners in Nepal.",
+      "Traditional Tibetan medicine (Sowa Rigpa) in Kathmandu, Nepal: pulse diagnosis, herbal medicines and holistic care. Visit our two clinics or book an appointment.",
     keywords:
       "Kunphen Hospital Kathmandu, Kunphen Hospital Nepal, Kunphen Medical Center Kathmandu, Kunphen Herbal Clinic Nepal, Tibetan Medicine Kathmandu, Tibetan Medicine Nepal, Kunphen Kathmandu, Kunphen Nepal, Sowa Rigpa Kathmandu, Traditional Tibetan Medicine Nepal, Herbal Medicine Kathmandu, Pulse Diagnosis Nepal, Holistic Healing Kathmandu, Alternative Medicine Nepal, Tibetan Doctors Kathmandu",
   },
   "/about": {
-    title: "About Kunphen Hospital Kathmandu Nepal - Expert Tibetan Medicine Practitioners",
+    title: "About Us | Kunphen Tibetan Medical Centre",
     description:
-      "Meet our experienced Tibetan medicine doctors at Kunphen Hospital in Kathmandu, Nepal. Learn about our founder Dr. Kunsang Phenthok and our team of expert healers at Kunphen Medical Center specializing in Sowa Rigpa and traditional Tibetan medicine in Nepal.",
+      "Meet the Tibetan medicine physicians of Kunphen Tibetan Medical Centre in Kathmandu and learn about our Sowa Rigpa tradition, training and history.",
     keywords:
       "Kunphen doctors Kathmandu, Tibetan medicine practitioners Nepal, Dr. Kunsang Phenthok, Sowa Rigpa healers Kathmandu, traditional medicine experts Nepal, Tibetan physicians Kathmandu, holistic healers Nepal, Kunphen Medical Center doctors",
   },
   "/medicines": {
-    title: "Tibetan Herbal Medicines Kathmandu Nepal - Kunphen Herbal Clinic",
+    title: "Tibetan Herbal Medicines | Kunphen Tibetan Medical Centre",
     description:
-      "Explore authentic Tibetan herbal medicines at Kunphen Herbal Clinic in Kathmandu, Nepal. Discover traditional remedies like Agar-35, Rinchen Ratna Sampel at Kunphen Medical Center. Natural formulations for holistic healing in Nepal.",
+      "Browse authentic Tibetan herbal medicines such as Agar-35 and Rinchen Ratna Sampel, prepared and prescribed at Kunphen in Kathmandu, Nepal.",
     keywords:
       "Tibetan herbal medicine Kathmandu, Tibetan herbal medicine Nepal, Agar-35 Kathmandu, Kunphen Herbal Clinic Nepal, traditional remedies Kathmandu, Himalayan herbs Nepal, natural medicine Kathmandu, Tibetan pills Nepal, herbal formulations Kathmandu, Kunphen medicines Nepal",
   },
   "/articles": {
-    title: "Tibetan Medicine Articles & Blog - Kunphen Hospital Wellness Resources",
+    title: "Articles | Kunphen Tibetan Medical Centre",
     description:
-      "Read informative articles about Tibetan medicine, Sowa Rigpa philosophy, herbal remedies, and holistic wellness from Kunphen Hospital's expert practitioners.",
+      "Articles on Tibetan medicine, Sowa Rigpa, herbal remedies and everyday wellness, written by the practitioners at Kunphen Tibetan Medical Centre.",
     keywords:
       "Tibetan medicine articles, Sowa Rigpa blog, herbal medicine information, holistic wellness articles, traditional medicine resources, Kunphen blog",
   },
   "/gallery": {
-    title: "Gallery - Kunphen Hospital Facilities & Traditional Medicine Photos",
+    title: "Gallery | Kunphen Tibetan Medical Centre",
     description:
-      "View photos of Kunphen Tibetan Medicine Hospital, our practitioners, herbal medicine preparations, facilities, and traditional healing practices.",
+      "Photos of Kunphen Tibetan Medical Centre in Kathmandu: our clinic, practitioners, herbal medicine preparation and traditional healing.",
     keywords:
       "Kunphen gallery, Tibetan medicine photos, hospital facilities, traditional medicine images, herbal preparation, Kunphen hospital photos",
   },
   "/appointments": {
-    title: "Book Appointment Kathmandu Nepal - Kunphen Hospital Tibetan Medicine",
+    title: "Book an Appointment | Kunphen Tibetan Medical Centre",
     description:
-      "Schedule your consultation at Kunphen Hospital in Kathmandu, Nepal. Book appointments with expert Tibetan medicine practitioners at Kunphen Medical Center for pulse diagnosis, herbal medicine treatment, and holistic wellness care in Kathmandu.",
+      "Book a consultation at our main office on Kunphen Marg or our branch inside the Boudha Circle, Kathmandu. Pulse diagnosis and herbal treatment.",
     keywords:
       "book appointment Kunphen Kathmandu, book appointment Kunphen Nepal, Tibetan medicine consultation Kathmandu, schedule appointment Nepal, pulse diagnosis booking Kathmandu, herbal medicine appointment Nepal, holistic health consultation Kathmandu, Kunphen Medical Center appointment",
   },

@@ -24,7 +24,7 @@ const ArticleDetail = () => {
   return (
     <>
       <SEO
-        title={article ? `${article.title} - Kunphen Hospital` : "Article - Kunphen Hospital"}
+        title={article ? `${article.title} | Kunphen Tibetan Medical Centre` : "Article | Kunphen Tibetan Medical Centre"}
         description={article?.excerpt ?? "Tibetan medicine article from Kunphen Hospital."}
       />
       <main className="pt-20">
