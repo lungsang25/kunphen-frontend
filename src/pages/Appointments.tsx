@@ -12,6 +12,25 @@ const fadeUp = {
   transition: { duration: 0.6 },
 };
 
+const LOCATIONS = [
+  {
+    name: "Main Office",
+    address: "Kunphen Marg, Kathmandu 44600, Nepal",
+    phone: "+977 1-5351920",
+    phoneHref: "tel:+97715351920",
+    hours: "Mon – Sat: 9:00 AM – 5:00 PM (Sunday Closed)",
+    mapQuery: "Kunphen Tibetan Medical Centre, Chhetrapati, Kathmandu, Nepal",
+  },
+  {
+    name: "Branch Office",
+    address: "Inside the Boudha Circle, Kathmandu, Nepal",
+    phone: "+977 1-4586198",
+    phoneHref: "tel:+97714586198",
+    hours: "Sun – Fri: 9:00 AM – 5:00 PM (Saturday Closed)",
+    mapQuery: "Boudhanath Stupa, Kathmandu, Nepal",
+  },
+];
+
 const Appointments = () => {
   const [form, setForm] = useState({
     name: "",
@@ -147,39 +166,47 @@ const Appointments = () => {
                 Contact & Location
               </h2>
 
-              {/* Map */}
-              <div className="rounded-lg overflow-hidden border border-border mb-6 aspect-video">
-                <iframe
-                  src="https://www.google.com/maps?q=Kunphen+Tibetan+Medical+Centre,+Chhetrapati,+Kathmandu,+Nepal&output=embed"
-                  width="100%"
-                  height="100%"
-                  style={{ border: 0 }}
-                  allowFullScreen
-                  loading="lazy"
-                  referrerPolicy="no-referrer-when-downgrade"
-                  title="Kunphen Hospital Location"
-                />
-              </div>
-
-              {/* Contact Info */}
-              <div className="space-y-4">
-                {[
-                  { icon: MapPin, label: "Kunphen Marg, Kathmandu 44600, Nepal" },
-                  { icon: Phone, label: "+977 1-5351920", href: "tel:+97715351920" },
-                  { icon: Mail, label: "info@kunphen.com", href: "mailto:info@kunphen.com" },
-                  { icon: Clock, label: "Mon – Sun: 9:00 AM – 5:00 PM (Sat Closed)" },
-                ].map((item) => (
-                  <div key={item.label} className="flex items-start gap-3">
-                    <item.icon className="w-5 h-5 text-accent flex-shrink-0 mt-0.5" />
-                    {item.href ? (
-                      <a href={item.href} className="text-sm text-foreground hover:text-primary transition-colors">
-                        {item.label}
-                      </a>
-                    ) : (
-                      <span className="text-sm text-foreground">{item.label}</span>
-                    )}
+              <div className="space-y-6">
+                {LOCATIONS.map((loc) => (
+                  <div key={loc.name} className="rounded-lg border border-border bg-card overflow-hidden">
+                    <div className="aspect-video">
+                      <iframe
+                        src={`https://www.google.com/maps?q=${encodeURIComponent(loc.mapQuery)}&output=embed`}
+                        width="100%"
+                        height="100%"
+                        style={{ border: 0 }}
+                        allowFullScreen
+                        loading="lazy"
+                        referrerPolicy="no-referrer-when-downgrade"
+                        title={`Kunphen ${loc.name} location`}
+                      />
+                    </div>
+                    <div className="p-5 space-y-3">
+                      <h3 className="font-display text-lg font-semibold text-foreground">{loc.name}</h3>
+                      <div className="flex items-start gap-3">
+                        <MapPin className="w-5 h-5 text-accent flex-shrink-0 mt-0.5" />
+                        <span className="text-sm text-foreground">{loc.address}</span>
+                      </div>
+                      <div className="flex items-start gap-3">
+                        <Phone className="w-5 h-5 text-accent flex-shrink-0 mt-0.5" />
+                        <a href={loc.phoneHref} className="text-sm text-foreground hover:text-primary transition-colors">
+                          {loc.phone}
+                        </a>
+                      </div>
+                      <div className="flex items-start gap-3">
+                        <Clock className="w-5 h-5 text-accent flex-shrink-0 mt-0.5" />
+                        <span className="text-sm text-foreground">{loc.hours}</span>
+                      </div>
+                    </div>
                   </div>
                 ))}
+
+                <div className="flex items-start gap-3">
+                  <Mail className="w-5 h-5 text-accent flex-shrink-0 mt-0.5" />
+                  <a href="mailto:info@kunphen.com" className="text-sm text-foreground hover:text-primary transition-colors">
+                    info@kunphen.com
+                  </a>
+                </div>
               </div>
             </motion.div>
           </div>
